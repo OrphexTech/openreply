@@ -21,6 +21,14 @@
 FROM node:20-slim AS build
 WORKDIR /app
 
+# Prisma picks its schema engine at `npm ci` from the OpenSSL it finds. Without
+# openssl here it bundles the 1.1 build, while the runner stage has OpenSSL 3, so
+# every `prisma migrate deploy` would download the right engine at start: that
+# needs internet access and a writable node_modules, i.e. root.
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends openssl \
+ && rm -rf /var/lib/apt/lists/*
+
 COPY package.json package-lock.json ./
 RUN npm ci
 
